@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>merry christmas, i miss u · @felt.in.code</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: #05070e;
+      color: #e6e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .stage-wrap {
+      height: 100dvh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      background: radial-gradient(circle at 50% 25%, #11162c 0%, #05070e 70%);
+    }
+    .reel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      background: #070a14;
+      overflow: hidden;
+    }
+    @media (min-width: 520px) and (min-height: 760px) {
+      .reel {
+        height: min(94dvh, 840px);
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
+      }
+    }
+
+    /* Top 64% Visual Canvas */
+    .visual {
+      position: relative;
+      flex: 0 0 64%;
+      width: 100%;
+      background: #070a16;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .hud-right { display: flex; gap: 6px; pointer-events: auto; }
+    .pill {
+      pointer-events: auto;
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(9, 12, 24, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #dbe3ff;
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .pill:hover { background: rgba(255, 255, 255, 0.14); }
+    .pill:active { transform: scale(0.96); }
+
+    /* Bottom 36% Code Editor */
+    .editor {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #090b12;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      min-height: 0;
+    }
+    .editor-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #0c0f19;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 11px;
+      color: #8f99bb;
+    }
+    .dots { display: flex; gap: 6px; align-items: center; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .dot.r { background: #ff5f57; }
+    .dot.y { background: #febc2e; }
+    .dot.g { background: #28c840; }
+    .tab { color: #d7def5; letter-spacing: 0.2px; }
+    .handle { color: #6f7aa0; font-size: 10.5px; }
+
+    .code-body {
+      flex: 1;
+      padding: 12px 14px 10px;
+      overflow-y: auto;
+      font-size: clamp(10.5px, 2.75vw, 12.2px);
+      line-height: 1.62;
+      white-space: pre-wrap;
+      word-break: break-word;
+      scrollbar-width: none;
+    }
+    .code-body::-webkit-scrollbar { display: none; }
+    .ln { color: #434d6e; display: inline-block; width: 22px; user-select: none; }
+    .t-cm { color: #5f6c94; font-style: italic; }
+    .t-kw { color: #c792ea; }
+    .t-fn { color: #82aaff; }
+    .t-st { color: #ffd08a; }
+    .t-nu { color: #f78c6c; }
+    .t-op { color: #89ddff; }
+    .t-id { color: #e2e8f8; }
+    .t-pr { color: #f5a6c2; }
+    .cursor {
+      display: inline-block;
+      width: 6.5px;
+      height: 1.15em;
+      background: #ffd08a;
+      vertical-align: -2px;
+      margin-left: 1px;
+      animation: blink 0.9s steps(2, start) infinite;
+    }
+    @keyframes blink { to { opacity: 0; } }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 14px calc(7px + env(safe-area-inset-bottom, 0px));
+      background: #0c0f19;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 10px;
+      color: #6b7699;
+    }
+    .status-live { color: #ffd08a; }
+
+    /* Personalize Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 12, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: #0e1222;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .modal h2 { font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #f0f3ff; }
+    .modal p { font-size: 11.5px; color: #909aba; line-height: 1.45; margin-bottom: 12px; }
+    .modal input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #070a14;
+      color: #f4f6ff;
+      font-family: inherit;
+      font-size: 13px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .modal input:focus { border-color: #ffd08a; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .m-btn {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e6ebff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .m-btn.primary {
+      background: #ffd08a;
+      color: #0b0d14;
+      border-color: #ffd08a;
+    }
+    .copy-row {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+    }
+    .copy-note {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #8ee6b1;
+      min-height: 14px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <div class="reel">
+      <section class="visual">
+        <canvas id="scene"></canvas>
+        <div class="hud">
+          <a class="pill" href="../">← drops</a>
+          <div class="hud-right">
+            <button class="pill" id="btnPersonalize" type="button">Personalize</button>
+            <button class="pill" id="btnReplay" type="button">Replay</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="editor">
+        <div class="editor-bar">
+          <div class="dots">
+            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          </div>
+          <span class="tab">december.js</span>
+          <span class="handle">@felt.in.code</span>
+        </div>
+        <div class="code-body" id="codeBody"></div>
+        <div class="status-bar">
+          <span class="status-live" id="statusText">● rendering memories</span>
+          <span>UTF-8 · 02:14 AM</span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Send this to someone</h2>
+      <p>Type a name to personalize the animation, then copy your custom link to send it.</p>
+      <input id="nameInput" type="text" maxlength="24" placeholder="e.g. Maya" />
+      <div class="modal-actions">
+        <button class="m-btn" id="btnClose" type="button">Close</button>
+        <button class="m-btn primary" id="btnApply" type="button">Apply &amp; Replay</button>
+      </div>
+      <div class="copy-row">
+        <button class="m-btn" id="btnCopyLink" type="button" style="width:100%;">Copy Shareable Link</button>
+      </div>
+      <div class="copy-note" id="copyNote"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+      const codeBody = document.getElementById('codeBody');
+      const statusText = document.getElementById('statusText');
+      const modalBg = document.getElementById('modalBg');
+      const nameInput = document.getElementById('nameInput');
+      const copyNote = document.getElementById('copyNote');
+
+      const params = new URLSearchParams(window.location.search);
+      let recipient = (params.get('to') || '').trim().slice(0, 24);
+
+      function buildCodeLines(toName) {
+        const displayName = toName ? toName : 'you';
+        const messageText = toName
+          ? 'merry christmas, ' + toName
+          : 'merry christmas, i miss u';
+        return [
+          [{ c: 't-cm', t: '// december.js — @felt.in.code' }],
+          [
+            { c: 't-kw', t: 'const ' }, { c: 't-id', t: 'sky' }, { c: 't-op', t: ' = ' },
+            { c: 't-fn', t: 'night.create' }, { c: 't-op', t: '({ ' },
+            { c: 't-pr', t: 'temp' }, { c: 't-op', t: ': ' }, { c: 't-nu', t: '-4' }, { c: 't-op', t: ' });' }
+          ],
+          [
+            { c: 't-kw', t: 'const ' }, { c: 't-id', t: 'snow' }, { c: 't-op', t: ' = ' },
+            { c: 't-fn', t: 'particles.spawn' }, { c: 't-op', t: '(' }, { c: 't-nu', t: '110' },
+            { c: 't-op', t: ', { ' }, { c: 't-pr', t: 'drift' }, { c: 't-op', t: ': ' },
+            { c: 't-st', t: '"soft"' }, { c: 't-op', t: ' });' }
+          ],
+          [{ c: 't-id', t: '' }],
+          [
+            { c: 't-kw', t: 'if ' }, { c: 't-op', t: '(' }, { c: 't-id', t: 'season' },
+            { c: 't-op', t: ' === ' }, { c: 't-st', t: '"december"' }, { c: 't-op', t: ') {' }
+          ],
+          [
+            { c: 't-id', t: '  ' }, { c: 't-fn', t: 'memory.fadeIn' }, { c: 't-op', t: '(' },
+            { c: 't-st', t: '"' + displayName + '"' }, { c: 't-op', t: ');' }
+          ],
+          [
+            { c: 't-id', t: '  ' }, { c: 't-fn', t: 'snow.swirlTo' }, { c: 't-op', t: '(' },
+            { c: 't-id', t: 'center' }, { c: 't-op', t: ');' }
+          ],
+          [{ c: 't-op', t: '}' }],
+          [{ c: 't-id', t: '' }],
+          [{ c: 't-cm', t: '// wait for it...' }],
+          [
+            { c: 't-fn', t: 'heart.bloom' }, { c: 't-op', t: '({ ' },
+            { c: 't-pr', t: 'glow' }, { c: 't-op', t: ': ' }, { c: 't-st', t: '"warm"' },
+            { c: 't-op', t: ', ' }, { c: 't-pr', t: 'count' }, { c: 't-op', t: ': ' },
+            { c: 't-nu', t: '320' }, { c: 't-op', t: ' });' }
+          ],
+          [
+            { c: 't-fn', t: 'message.write' }, { c: 't-op', t: '(' },
+            { c: 't-st', t: '"' + messageText + '"' }, { c: 't-op', t: ');' }
+          ],
+          [{ c: 't-id', t: '' }],
+          [
+            { c: 't-id', t: 'december.' }, { c: 't-pr', t: 'stillMissYou' },
+            { c: 't-op', t: ' = ' }, { c: 't-kw', t: 'true' }, { c: 't-op', t: ';' }
+          ],
+          [{ c: 't-cm', t: '// snow.alwaysFalls = true;' }]
+        ];
+      }
+
+      let codeLines = buildCodeLines(recipient);
+      let totalChars = 0;
+      function recalcChars() {
+        totalChars = 0;
+        for (const line of codeLines) {
+          for (const tok of line) totalChars += tok.t.length;
+          totalChars += 1;
+        }
+      }
+      recalcChars();
+
+      let lastShown = -1;
+      function renderCode(elapsed) {
+        const progress = Math.min(1, Math.max(0, (elapsed - 0.25) / 13.8));
+        const showChars = Math.floor(progress * totalChars);
+        if (showChars === lastShown) return;
+        lastShown = showChars;
+
+        const frag = document.createDocumentFragment();
+        let remaining = showChars;
+        let cursorPlaced = false;
+
+        for (let i = 0; i < codeLines.length; i++) {
+          const row = document.createElement('div');
+          const ln = document.createElement('span');
+          ln.className = 'ln';
+          ln.textContent = String(i + 1).padStart(2, ' ');
+          row.appendChild(ln);
+
+          const tokens = codeLines[i];
+          for (let j = 0; j < tokens.length; j++) {
+            const tok = tokens[j];
+            if (remaining <= 0) break;
+            const take = Math.min(remaining, tok.t.length);
+            if (take > 0) {
+              const sp = document.createElement('span');
+              sp.className = tok.c;
+              sp.textContent = tok.t.slice(0, take);
+              row.appendChild(sp);
+            }
+            remaining -= take;
+          }
+
+          if (remaining > 0) {
+            remaining -= 1; // newline
+          } else if (!cursorPlaced) {
+            const cur = document.createElement('span');
+            cur.className = 'cursor';
+            row.appendChild(cur);
+            cursorPlaced = true;
+          }
+
+          frag.appendChild(row);
+          if (cursorPlaced) break;
+        }
+
+        if (!cursorPlaced && showChars >= totalChars) {
+          const cur = document.createElement('span');
+          cur.className = 'cursor';
+          if (frag.lastChild) frag.lastChild.appendChild(cur);
+        }
+
+        codeBody.textContent = '';
+        codeBody.appendChild(frag);
+        codeBody.scrollTop = codeBody.scrollHeight;
+      }
+
+      function makeGlowSprite(r, g, b) {
+        const s = document.createElement('canvas');
+        s.width = 64;
+        s.height = 64;
+        const gctx = s.getContext('2d');
+        const grad = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, 'rgba(' + r + ',' + g + ',' + b + ',1)');
+        grad.addColorStop(0.28, 'rgba(' + r + ',' + g + ',' + b + ',0.52)');
+        grad.addColorStop(0.65, 'rgba(' + r + ',' + g + ',' + b + ',0.12)');
+        grad.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)');
+        gctx.fillStyle = grad;
+        gctx.fillRect(0, 0, 64, 64);
+        return s;
+      }
+
+      const spriteIce = makeGlowSprite(190, 224, 255);
+      const spriteGold = makeGlowSprite(255, 208, 138);
+      const spriteRose = makeGlowSprite(255, 162, 188);
+
+      const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+      const easeInOutCubic = (x) =>
+        x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      const easeOutQuart = (x) => 1 - Math.pow(1 - x, 4);
+
+      const stars = Array.from({ length: 75 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.7 + Math.random() * 1.4,
+        freq: 0.9 + Math.random() * 2.1,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      const snow = Array.from({ length: 105 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        size: 3 + Math.random() * 10,
+        vy: 0.035 + Math.random() * 0.09,
+        sway: 0.008 + Math.random() * 0.02,
+        freq: 0.6 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.25 + Math.random() * 0.6
+      }));
+
+      const orbCount = 320;
+      const orbs = Array.from({ length: orbCount }, (_, i) => {
+        const a = (i / orbCount) * Math.PI * 2;
+        const spread = 0.88 + Math.random() * 0.22;
+        const hx = 16 * Math.pow(Math.sin(a), 3) * spread;
+        const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * spread;
+        return {
+          sx: (Math.random() * 2 - 1),
+          sy: (Math.random() * 2 - 1),
+          speed: 0.35 + Math.random() * 0.6,
+          phase: Math.random() * Math.PI * 2,
+          angle: Math.random() * Math.PI * 2,
+          ringSpeed: (Math.random() - 0.5) * 1.2,
+          jitter: Math.random(),
+          hx,
+          hy,
+          size: 8 + Math.random() * 14,
+          tint: i % 5 === 0 ? 'ice' : i % 2 === 0 ? 'gold' : 'rose'
+        };
+      });
+
+      let w = 0, h = 0;
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = Math.max(1, rect.width);
+        h = Math.max(1, rect.height);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      let startTime = performance.now();
+      let lastNow = startTime;
+
+      function restart() {
+        startTime = performance.now();
+        lastNow = startTime;
+        lastShown = -1;
+        codeBody.textContent = '';
+      }
+
+      function frame(now) {
+        const t = Math.max(0, (now - startTime) / 1000);
+        const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+        lastNow = now;
+
+        const cx = w * 0.5;
+        const cy = h * 0.455;
+        const scale = Math.min(w, h) * 0.0225;
+
+        const pGather = easeInOutCubic(clamp01((t - 3.6) / 4.2));
+        const pBloom = easeOutQuart(clamp01((t - 8.0) / 3.0));
+        const pText = easeOutQuart(clamp01((t - 9.2) / 1.8));
+        const pSub = easeOutQuart(clamp01((t - 12.2) / 1.6));
+        const breathe = t > 11.0 ? 1 + Math.sin((t - 11.0) * 2.1) * 0.032 : 1;
+
+        // Midnight sky background
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#070b1a');
+        bg.addColorStop(0.6, '#0d132b');
+        bg.addColorStop(1, '#12152b');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Soft ambient glow behind climax
+        const glowR = Math.min(w, h) * (0.42 + pBloom * 0.2);
+        const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, glowR);
+        aura.addColorStop(0, 'rgba(255, 196, 138, ' + (0.06 + pBloom * 0.2) + ')');
+        aura.addColorStop(0.45, 'rgba(130, 170, 255, ' + (0.05 + pGather * 0.08) + ')');
+        aura.addColorStop(1, 'rgba(7, 10, 22, 0)');
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, w, h);
+
+        // Twinkling stars
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * s.freq + s.phase));
+          ctx.fillStyle = 'rgba(220, 232, 255, ' + (tw * 0.55) + ')';
+          ctx.beginPath();
+          ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Morphing particles -> ring -> heart
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < orbCount; i++) {
+          const p = orbs[i];
+          const ox = cx + p.sx * w * 0.48 + Math.sin(t * p.speed + p.phase) * 14;
+          const oy = cy + p.sy * h * 0.44 + Math.cos(t * p.speed * 0.8 + p.phase) * 14;
+
+          const ang = p.angle + t * (1.2 + p.ringSpeed);
+          const ringR = Math.min(w, h) * (0.05 + p.jitter * 0.075);
+          const rx = cx + Math.cos(ang) * ringR;
+          const ry = cy + Math.sin(ang) * ringR;
+
+          const gx = ox + (rx - ox) * pGather;
+          const gy = oy + (ry - oy) * pGather;
+
+          const tx = cx + p.hx * scale * breathe;
+          const ty = cy + p.hy * scale * breathe;
+
+          const px = gx + (tx - gx) * pBloom;
+          const py = gy + (ty - gy) * pBloom;
+
+          const sp = p.tint === 'gold' ? spriteGold : p.tint === 'rose' ? spriteRose : spriteIce;
+          const sz = p.size * (0.75 + pBloom * 0.55);
+          ctx.globalAlpha = 0.28 + pGather * 0.22 + pBloom * 0.32;
+          ctx.drawImage(sp, px - sz / 2, py - sz / 2, sz, sz);
+        }
+
+        // Soft drifting snow
+        ctx.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < snow.length; i++) {
+          const f = snow[i];
+          f.y += f.vy * dt;
+          if (f.y > 1.05) {
+            f.y = -0.05;
+            f.x = Math.random();
+          }
+          const fx = (f.x + Math.sin(t * f.freq + f.phase) * f.sway) * w;
+          const fy = f.y * h;
+          ctx.globalAlpha = f.alpha;
+          ctx.drawImage(spriteIce, fx - f.size / 2, fy - f.size / 2, f.size, f.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // Subtle opening hook (0s - 4s)
+        const hookA = clamp01(t / 0.9) * clamp01((4.4 - t) / 1.0);
+        if (hookA > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = hookA * 0.86;
+          ctx.textAlign = 'center';
+          ctx.font = '500 ' + Math.max(12, Math.round(w * 0.036)) + 'px ui-monospace, monospace';
+          ctx.fillStyle = '#dbe4ff';
+          ctx.fillText('some people still feel like december', cx, cy);
+          ctx.restore();
+        }
+
+        // Climax message inside/over heart
+        if (pText > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = pText;
+          ctx.textAlign = 'center';
+          ctx.shadowColor = 'rgba(255, 200, 145, 0.55)';
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = '#fff6ea';
+          const mainSize = Math.max(18, Math.round(w * 0.058));
+          ctx.font = 'italic ' + mainSize + 'px Georgia, "Times New Roman", serif';
+          ctx.fillText('merry christmas,', cx, cy - mainSize * 0.25, w * 0.84);
+          ctx.fillStyle = '#ffd59c';
+          const subLine = recipient ? recipient.toLowerCase() + ' · i miss u' : 'i still miss u';
+          ctx.font = 'italic ' + Math.max(16, Math.round(w * 0.05)) + 'px Georgia, "Times New Roman", serif';
+          ctx.fillText(subLine, cx, cy + mainSize * 0.88, w * 0.82);
+          ctx.restore();
+        }
+
+        if (pSub > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = pSub * 0.65;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#c8d6ff';
+          ctx.font = '400 ' + Math.max(10, Math.round(w * 0.029)) + 'px ui-monospace, monospace';
+          ctx.fillText('december · 02:14 am', cx, h - 18);
+          ctx.restore();
+        }
+
+        // Update status bar text gently
+        if (t < 3.6) statusText.textContent = '● drifting snow';
+        else if (t < 8.0) statusText.textContent = '● gathering memories';
+        else if (t < 11.5) statusText.textContent = '● blooming heart';
+        else statusText.textContent = '● december.stillMissYou = true';
+
+        renderCode(t);
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+
+      document.getElementById('btnReplay').addEventListener('click', restart);
+
+      document.getElementById('btnPersonalize').addEventListener('click', () => {
+        nameInput.value = recipient;
+        copyNote.textContent = '';
+        modalBg.classList.add('open');
+        setTimeout(() => nameInput.focus(), 40);
+      });
+
+      document.getElementById('btnClose').addEventListener('click', () => {
+        modalBg.classList.remove('open');
+      });
+
+      modalBg.addEventListener('click', (e) => {
+        if (e.target === modalBg) modalBg.classList.remove('open');
+      });
+
+      document.getElementById('btnApply').addEventListener('click', () => {
+        recipient = nameInput.value.trim().slice(0, 24);
+        try {
+          const url = new URL(window.location.href);
+          if (recipient) url.searchParams.set('to', recipient);
+          else url.searchParams.delete('to');
+          window.history.replaceState({}, '', url.toString());
+        } catch (_) {}
+        codeLines = buildCodeLines(recipient);
+        recalcChars();
+        modalBg.classList.remove('open');
+        restart();
+      });
+
+      document.getElementById('btnCopyLink').addEventListener('click', () => {
+        const name = nameInput.value.trim().slice(0, 24);
+        let shareUrl = window.location.href;
+        try {
+          const url = new URL(window.location.href);
+          if (name) url.searchParams.set('to', name);
+          else url.searchParams.delete('to');
+          shareUrl = url.toString();
+        } catch (_) {}
+
+        const done = () => {
+          copyNote.textContent = 'Link copied — send it to them!';
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(done).catch(() => fallbackCopy(shareUrl, done));
+        } else {
+          fallbackCopy(shareUrl, done);
+        }
+      });
+
+      function fallbackCopy(text, cb) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        cb();
+      }
+    })();
+  </script>
+</body>
+</html>
